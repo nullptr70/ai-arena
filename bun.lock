@@ -9,11 +9,25 @@
         "typescript": "6.0.3",
       },
     },
+    "packages/bots": {
+      "name": "@arena/bots",
+    },
     "packages/engine": {
       "name": "@arena/engine",
     },
+    "tools/cli": {
+      "name": "@arena/cli",
+      "dependencies": {
+        "@arena/bots": "workspace:*",
+        "@arena/engine": "workspace:*",
+      },
+    },
   },
   "packages": {
+    "@arena/bots": ["@arena/bots@workspace:packages/bots"],
+
+    "@arena/cli": ["@arena/cli@workspace:tools/cli"],
+
     "@arena/engine": ["@arena/engine@workspace:packages/engine"],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],

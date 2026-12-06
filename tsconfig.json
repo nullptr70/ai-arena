@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["bun"]
   },
-  "include": ["packages/*/test", "scripts"]
+  "include": ["packages/*/test", "scripts", "tools/*/src", "tools/*/test", "packages/bots/src"]
 }

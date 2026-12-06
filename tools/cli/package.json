@@ -1,0 +1,9 @@
+{
+  "name": "@arena/cli",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@arena/engine": "workspace:*",
+    "@arena/bots": "workspace:*"
+  }
+}

@@ -9,3 +9,8 @@
 - `scripts/` 存放仓库检查脚本及其测试。
 - `apps/*` 用于应用，`tools/*` 用于独立工具。
 - `docs/tasks/` 存放任务单。
+
+## 命令行对战
+
+- 运行 `bun run match --red rusher --blue guard --seed 1 --every 100 --out match.json`，每 100 回合显示棋盘，并将对局记录写入文件。
+- 运行 `bun run replay:verify match.json` 重新推演，校验终局哈希和胜负结果。

@@ -7,7 +7,9 @@
     "test": "bun test",
     "typecheck": "tsc -p packages/engine/tsconfig.json && tsc -p tsconfig.json",
     "check:engine": "bun run scripts/check-engine.ts",
-    "check": "bun run typecheck && bun run check:engine && bun run test"
+    "check": "bun run typecheck && bun run check:engine && bun run test",
+    "match": "bun run tools/cli/src/match.ts",
+    "replay:verify": "bun run tools/cli/src/verify.ts"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
