@@ -1,0 +1,16 @@
+{
+  "name": "ai-arena",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*", "tools/*"],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc -p packages/engine/tsconfig.json && tsc -p tsconfig.json",
+    "check:engine": "bun run scripts/check-engine.ts",
+    "check": "bun run typecheck && bun run check:engine && bun run test"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "6.0.3"
+  }
+}
