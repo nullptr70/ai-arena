@@ -14,6 +14,11 @@ test('整除时保留完整的商', () => {
   expect(idiv(0, 3)).toBe(0);
 });
 
+test('商截断为零时返回正零', () => {
+  expect(Object.is(idiv(-1, 2), 0)).toBe(true);
+  expect(Object.is(idiv(0, -3), 0)).toBe(true);
+});
+
 test('除数为零时抛出 RangeError', () => {
   expect(() => idiv(7, 0)).toThrow(RangeError);
   expect(() => idiv(0, -0)).toThrow(RangeError);
