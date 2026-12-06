@@ -15,3 +15,7 @@ export { createGame, cloneState } from './state.ts';
 export type { UnitState, BulletState, BaseState, EndReason, MatchResult, GameState } from './state.ts';
 export type { GameEvent } from './events.ts';
 export { normalizeActions, step } from './step.ts';
+export { manhattan, buildBotState } from './view.ts';
+export { stateHash } from './hash.ts';
+export { encodeTick, decodeTick, validateReplay, replayFrames, runReplay } from './replay.ts';
+export type { ReplayFrame } from './replay.ts';
