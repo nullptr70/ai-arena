@@ -11,3 +11,7 @@ export type {
 } from './types.ts';
 export { validateMap, parseMap, mirrorPos } from './map.ts';
 export { MAP_SOURCES, getMap, listMapIds } from './maps/index.ts';
+export { createGame, cloneState } from './state.ts';
+export type { UnitState, BulletState, BaseState, EndReason, MatchResult, GameState } from './state.ts';
+export type { GameEvent } from './events.ts';
+export { normalizeActions, step } from './step.ts';
