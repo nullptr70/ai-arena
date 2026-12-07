@@ -1,5 +1,5 @@
-import { buildBotState, createGame, encodeTick, getMap, normalizeActions, stateHash, step } from '@arena/engine';
-import type { MatchResult, Replay, Side } from '@arena/engine';
+import { buildBotState, cloneState, createGame, encodeTick, getMap, normalizeActions, stateHash, step } from '@arena/engine';
+import type { GameState, MatchResult, Replay, Side } from '@arena/engine';
 import type { BotError, BotRunner, Sandbox, SandboxLimits } from './sandbox.ts';
 
 interface MatchOptions {
@@ -9,6 +9,7 @@ interface MatchOptions {
   blue: { name: string; source: string };
   prelude?: string;
   limits?: Partial<SandboxLimits>;
+  onTurn?: (state: GameState) => void;
 }
 
 interface MatchRecord {
@@ -51,6 +52,7 @@ export async function runSandboxedMatch(sandbox: Sandbox, opts: MatchOptions): P
       const actions = normalizeActions(state, act('red', red), act('blue', blue));
       replay.actions += encodeTick(actions);
       state = step(state, actions).state;
+      opts.onTurn?.(cloneState(state));
     }
     return { replay, result: state.result, finalHash: stateHash(state), errors, errorSamples, cpuMs };
   } finally {

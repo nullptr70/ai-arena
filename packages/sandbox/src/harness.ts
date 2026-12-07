@@ -17,6 +17,7 @@ export function harness(seed: number, side: Side, limits: SandboxLimits): string
     const stringify = JSON.stringify;
     const string = String;
     const slice = Function.prototype.call.bind(String.prototype.slice);
+    const repeatProbeByte = String.prototype.repeat.bind('x');
     const NativeError = Error;
     const errorTypes = [InternalError, SyntaxError, ReferenceError, TypeError, RangeError, Error];
     const errorNames = ['InternalError', 'SyntaxError', 'ReferenceError', 'TypeError', 'RangeError', 'Error'];
@@ -97,6 +98,7 @@ export function harness(seed: number, side: Side, limits: SandboxLimits): string
       return stringify({ __proto__: null, kind, message, stack });
     }
     lock(global, '__arenaDescribe', error => describe(error, 'runtime'));
+    lock(global, '__arenaProbeMemory', () => { repeatProbeByte(64 * 1024); });
 
     function isPlainObject(value) {
       if (value === null || typeof value !== 'object' || isArray(value)) return false;
@@ -105,7 +107,9 @@ export function harness(seed: number, side: Side, limits: SandboxLimits): string
     }
     lock(global, '__arenaTick', text => {
       clearLogs();
-      const output = onTick(parse(text), memory);
+      const state = parse(text);
+      global.__arena_begin?.(state);
+      const output = onTick(state, memory);
       try {
         if (!isPlainObject(output)) return '!' + describe('返回值必须是普通对象', 'output');
         const json = stringify(output);

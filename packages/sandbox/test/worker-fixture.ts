@@ -1,10 +1,10 @@
 import { buildBotState, createGame, encodeTick, getMap, normalizeActions, stateHash, step } from '@arena/engine';
 import { BOT_SOURCES } from '../../bots/src/index.ts';
-import { loadSandbox } from '../src/index.ts';
+import { loadSandbox, STDLIB_SOURCE } from '../src/index.ts';
 import type { BotError } from '../src/index.ts';
 
 const sandbox = await loadSandbox();
-const opts = { source: BOT_SOURCES.rusher!, seed: 1 };
+const opts = { source: BOT_SOURCES.rusher!, seed: 1, prelude: STDLIB_SOURCE };
 const red = await sandbox.createBot({ ...opts, side: 'red' });
 const blue = await sandbox.createBot({ ...opts, side: 'blue' });
 try {

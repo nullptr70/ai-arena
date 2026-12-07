@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@arena/engine": "workspace:*",
-    "@arena/bots": "workspace:*"
+    "@arena/bots": "workspace:*",
+    "@arena/sandbox": "workspace:*"
   }
 }

@@ -40,16 +40,20 @@ function printFrame(state: GameState, options: ReturnType<typeof parseArgs>) {
 
 async function main(args: string[]): Promise<number> {
   let options: ReturnType<typeof parseArgs>;
-  let record: ReturnType<typeof runMatch>;
+  let record: Awaited<ReturnType<typeof runMatch>>;
   try {
     options = parseArgs(args);
-    record = runMatch(options, state => printFrame(state, options));
+    record = await runMatch(options, state => printFrame(state, options));
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err));
     return 2;
   }
 
   console.log(`脚本错误 红=${record.errors.red} 蓝=${record.errors.blue}`);
+  const turns = record.result.tick + 1;
+  const cpu = (side: 'red' | 'blue') =>
+    `${(record.cpuMs[side].total / turns).toFixed(3)}/${record.cpuMs[side].max.toFixed(3)}`;
+  console.log(`每回合 CPU 平均/最大（ms） 红=${cpu('red')} 蓝=${cpu('blue')}`);
   console.log(`回放字符数=${record.replay.actions.length}  finalHash=${record.finalHash}`);
   if (options.out) await Bun.write(options.out, JSON.stringify(record) + '\n');
   return 0;

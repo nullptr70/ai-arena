@@ -18,17 +18,17 @@ function cli(...args: string[]) {
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
-test('修改显示帧不会影响对局，实时终局与回放的结果和哈希相同', () => {
-  const record = runMatch(match, frame => { frame.bases.red.hp = 0; });
+test('修改显示帧不会影响对局，实时终局与回放的结果和哈希相同', async () => {
+  const record = await runMatch(match, frame => { frame.bases.red.hp = 0; });
   const final = runReplay(record.replay);
   expect(record.finalHash).toBe(stateHash(final));
   expect(final.result).toEqual(record.result);
 });
 
-test('脚本每回合抛错时可打完整局，该方全员待机，另一方照常执行', () => {
+test('脚本每回合抛错时可打完整局，该方全员待机，另一方照常执行', async () => {
   const faulty = { name: 'faulty', source: "function onTick() { throw new Error('x'); }" };
   const other = { name: 'other', source: "function onTick() { return { b2: 'up' }; }" };
-  const record = runMatch({ ...match, red: faulty, blue: other });
+  const record = await runMatch({ ...match, red: faulty, blue: other });
   const turns = record.result.tick + 1;
   expect(record.red).toBe(faulty.name);
   expect(record.blue).toBe(other.name);
@@ -36,17 +36,17 @@ test('脚本每回合抛错时可打完整局，该方全员待机，另一方�
   expect(record.replay.actions).toBe('sssu'.repeat(turns));
 });
 
-test('双方 memory 各自延续，修改视角只影响本次调用，api 为空对象', () => {
+test('双方 memory 各自延续，修改视角只影响本次调用，沙盒提供九个标准库函数', async () => {
   const bot = { name: 'counter', source: `function onTick(state, memory) {
     const n = memory.calls || 0;
-    if (n !== state.tick || state.myBase.hp !== 5 || Object.keys(api).length) throw new Error('边界异常');
+    if (n !== state.tick || state.myBase.hp !== 5 || Object.keys(api).length !== 9 || typeof process !== 'undefined') throw new Error('边界异常');
     memory.calls = n + 1;
     state.myBase.hp = -1;
     const u = state.myUnits[0];
     u.hp = 0;
     return { [u.id]: n === 0 ? 'down' : 'stay' };
   }` };
-  const record = runMatch({ ...match, red: bot, blue: bot });
+  const record = await runMatch({ ...match, red: bot, blue: bot });
   expect(record.errors).toEqual({ red: 0, blue: 0 });
   expect(record.replay.actions).toBe('dsds' + 'ssss'.repeat(record.result.tick));
 });
@@ -83,6 +83,7 @@ test('CLI 写出对局、按间隔显示画面，校验命令报告动作或结�
     expect(periods).toEqual(Array.from({ length: Math.floor(record.result.tick / 100) }, (_, i) => (i + 1) * 100));
     expect(played.stdout).toContain('终局画面\n' + renderAscii(runReplay(record.replay)));
     expect(played.stdout).toContain('finalHash=' + record.finalHash);
+    expect(played.stdout).toContain('每回合 CPU 平均/最大（ms）');
     const ok = cli('replay:verify', path);
     expect(ok.code).toBe(0);
     expect(ok.stdout.trim()).toBe('replay OK ' + record.finalHash);
@@ -147,9 +148,9 @@ function checkMirror(state: GameState, tick: number) {
   expect(blue.map(bulletKey).sort(), context).toEqual(reflected.sort());
 }
 
-test('rusher 对 rusher 每回合左右镜像对称，终局为平局', () => {
+test('rusher 对 rusher 每回合左右镜像对称，终局为平局', async () => {
   let turns = 0;
-  const record = runMatch({ ...match, blue: 'rusher' }, state => {
+  const record = await runMatch({ ...match, blue: 'rusher' }, state => {
     checkMirror(state, turns);
     turns++;
   });

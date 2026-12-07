@@ -27,6 +27,7 @@
       "dependencies": {
         "@arena/bots": "workspace:*",
         "@arena/engine": "workspace:*",
+        "@arena/sandbox": "workspace:*",
       },
     },
   },

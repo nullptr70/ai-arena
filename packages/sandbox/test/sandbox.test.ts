@@ -3,7 +3,7 @@ import { QuickJSContext } from 'quickjs-emscripten';
 import { buildBotState, createGame, getMap, replayFrames, stateHash } from '@arena/engine';
 import { BOT_SOURCES } from '../../bots/src/index.ts';
 import { runMatch } from '../../../tools/cli/src/runner.ts';
-import { DEFAULT_LIMITS, loadSandbox, runSandboxedMatch } from '../src/index.ts';
+import { DEFAULT_LIMITS, loadSandbox, runSandboxedMatch, STDLIB_SOURCE } from '../src/index.ts';
 import { wasmMemoryBytesForTest } from '../src/sandbox.ts';
 import type { BotErrorKind, BotRunner, CreateBotOptions, Sandbox } from '../src/index.ts';
 
@@ -56,10 +56,10 @@ test('重复加载复用沙盒，每个运行器独享 memory，每回合收到�
 
 const rusher = { name: 'rusher', source: BOT_SOURCES.rusher! };
 const guard = { name: 'guard', source: BOT_SOURCES.guard! };
-const match = { mapId: 'arena-01', seed: 1, red: rusher, blue: rusher };
+const match = { mapId: 'arena-01', seed: 1, red: rusher, blue: rusher, prelude: STDLIB_SOURCE };
 
 test('rusher 镜像对局无脚本错误，回放、终局与 CLI 完全一致', async () => {
-  const direct = runMatch(match);
+  const direct = await runMatch(match);
   const record = await runSandboxedMatch(sandbox, match);
   expect(record.errors).toEqual({ red: 0, blue: 0 });
   expect(record.errorSamples).toEqual({ red: [], blue: [] });
@@ -144,6 +144,48 @@ test('wasmPages 拒绝小于初始页数、非整数及超出官方最大值的�
 test('单次超过可配置内存配额的分配得到 memory', async () => {
   const runner = await bot('return { n: new ArrayBuffer(2 * 1024 * 1024).byteLength };', { memoryBytes: 1024 * 1024 });
   expect(fails(runner, 'memory').error!.message).toContain('out of memory');
+});
+
+for (const value of ['null', 'undefined']) {
+  test(`内存充足时 throw ${value} 归入 runtime`, async () => {
+    const runner = await bot('throw ' + value);
+    expect(fails(runner, 'runtime').error!.message).toContain('脚本抛出了 ' + value);
+  });
+}
+
+test('诊断空值异常时不调用脚本替换的字符串方法', async () => {
+  const runner = await bot(`
+    if (state.tick === 0) {
+      String.prototype.repeat = () => { memory.called = true; };
+      throw null;
+    }
+    return { called: !!memory.called };
+  `);
+  fails(runner, 'runtime');
+  expect(runner.tick({ ...view, tick: 1 }).output).toEqual({ called: false });
+});
+
+test('扩大页数时空值异常仍归入 runtime，字符串 "null" 也归入 runtime', async () => {
+  for (const value of ['null', 'undefined']) {
+    const room = await bot('throw ' + value, { wasmPages: 512 });
+    fails(room, 'runtime');
+  }
+  fails(await bot('throw "null";'), 'runtime');
+});
+
+test('每回合追加 5000 个小对象并尝试大额分配，首个内存异常归入 memory', async () => {
+  const runner = await bot(`
+    memory.items ??= [];
+    for (let i = 0; i < 5000; i++) memory.items.push({ i });
+    try { new ArrayBuffer(1e9); } catch (error) { if (error == null) throw error; }
+    return {};
+  `, { tickCpuMs: 100 });
+  let result = runner.tick(view);
+  expect(result.error).toBeNull();
+  for (let tick = 1; !result.error && tick < 100; tick++) result = runner.tick({ ...view, tick });
+  expect(result.error?.kind).toBe('memory');
+  expect(result.error?.message).toContain('内存不足（已达 16 MiB 上限）');
+  expect(result.output).toBeUndefined();
 });
 
 test('内存配额分别计入两方独立运行时', async () => {
@@ -469,7 +511,7 @@ test('某方出错时仅该方待机，只采集前五条错误', async () => {
 });
 
 test('Worker 中 rusher 双方跑 20 回合，动作和状态哈希与主线程一致', async () => {
-  const direct = runMatch(match);
+  const direct = await runMatch(match);
   const replay = { ...direct.replay, actions: direct.replay.actions.slice(0, 80) };
   const frames = [...replayFrames(replay)];
   expect(frames).toHaveLength(20);

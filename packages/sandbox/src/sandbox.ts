@@ -17,6 +17,7 @@ export interface SandboxLimits {
 // 官方 release-sync 模块导入的线性内存初始为 256 页，最大为 32768 页。
 const INITIAL_WASM_PAGES = 256;
 const MAX_WASM_PAGES = 32768;
+const WASM_PAGE_BYTES = 64 * 1024;
 
 export const DEFAULT_LIMITS: Readonly<SandboxLimits> = Object.freeze({
   tickCpuMs: 10, initCpuMs: 50, memoryBytes: 8 * 1024 * 1024,
@@ -145,6 +146,19 @@ class QuickJSBot implements BotRunner {
 
   private diagnose(ctx: QuickJSContext, error: QuickJSHandle, loading = false): BotError {
     const timedOut = this.expired();
+    const isNull = ctx.eq(error, ctx.null);
+    if (!timedOut && (isNull || ctx.eq(error, ctx.undefined))) {
+      // QuickJS 分配不出异常对象时也会抛空值。用独立的诊断预算检验当前能否分配。
+      this.deadline = performance.now() + this.limits.tickCpuMs;
+      using probe = ctx.getProp(ctx.global, '__arenaProbeMemory');
+      using allocation = ctx.callFunction(probe, ctx.undefined);
+      if (this.expired()) return this.timeError(loading);
+      if (allocation.error) {
+        const limitMiB = this.limits.wasmPages * WASM_PAGE_BYTES / (1024 * 1024);
+        return botError('memory', `内存不足（已达 ${limitMiB} MiB 上限）`);
+      }
+      return botError(loading ? 'compile' : 'runtime', '脚本抛出了 ' + (isNull ? 'null' : 'undefined'));
+    }
     if (timedOut) {
       // 中断后只允许可信诊断函数读取原生数据属性，以保留 bot.js 的原始位置。
       this.interrupted = false;
@@ -166,7 +180,11 @@ class QuickJSBot implements BotRunner {
     const stages = [
       ['harness.js', harness(opts.seed, opts.side, this.limits)],
       ['prelude.js', opts.prelude ?? 'globalThis.api = {};'],
-      ['setup.js', '"use strict"; delete globalThis.__ARENA__'],
+      ['setup.js', `"use strict";
+        delete globalThis.__ARENA__;
+        Object.defineProperty(globalThis, '__arena_begin', { __proto__: null,
+          value: globalThis.__arena_begin, writable: false, configurable: false });
+      `],
       ['bot.js', opts.source],
       ['entry.js', 'typeof onTick === "function"'],
     ] as const;
