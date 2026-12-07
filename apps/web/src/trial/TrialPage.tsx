@@ -73,8 +73,8 @@ export function TrialPage({ onFinish }: { onFinish: (record: TrialRecord) => voi
     <div className="trial">
       <div className="page-head">
         <div>
-          <h1>浏览器试打</h1>
-          <p>选择双方脚本，在本机打一局并播放回放。</p>
+          <h1>{theme.names.trialTitle}</h1>
+          <p>{theme.names.trialIntro}</p>
         </div>
       </div>
       <form onSubmit={start} aria-busy={busy}>
@@ -91,7 +91,7 @@ export function TrialPage({ onFinish }: { onFinish: (record: TrialRecord) => voi
                 onChange={(e) => (side === 'red' ? setRed : setBlue)(e.target.value)}
               >
                 {Object.keys(BOT_SOURCES).map((name) => (
-                  <option key={name}>{name}</option>
+                  <option key={name} value={name}>{theme.names.scriptLabel(name, true)}</option>
                 ))}
               </select>
             </label>

@@ -9,8 +9,8 @@ import { TrialPage, TrialStats } from './trial/TrialPage.tsx';
 import type { TrialRecord } from './trial/worker.ts';
 
 const samples = [
-  { path: '/samples/demo-1.json', label: 'rusher 对 guard · 种子 1' },
-  { path: '/samples/demo-2.json', label: 'guard 对 rusher · 种子 2' },
+  { path: '/samples/demo-1.json', red: 'rusher', blue: 'guard', seed: 1 },
+  { path: '/samples/demo-2.json', red: 'guard', blue: 'rusher', seed: 2 },
 ];
 type Source = { path: string } | { file: File } | { trial: TrialRecord };
 const initialPath = () => new URLSearchParams(location.search).get('record') ?? samples[0]!.path;
@@ -33,7 +33,7 @@ function Workspace() {
     return () => window.removeEventListener('hashchange', update);
   }, []);
   useEffect(() => {
-    document.title = (trial ? '浏览器试打' : '对局回放') + ' · ' + theme.names.product;
+    document.title = (trial ? theme.names.trialTitle : theme.names.replayTitle) + ' · ' + theme.names.product;
   }, [trial, theme]);
   useEffect(() => {
     const controller = new AbortController();
@@ -106,7 +106,7 @@ function Workspace() {
             </a>
             <a href="#/trial" aria-current={trial ? 'page' : undefined}>
               <Symbol icon="trial" size={17} />
-              浏览器试打
+              {theme.names.trialTitle}
             </a>
           </nav>
         </div>
@@ -138,14 +138,14 @@ function Workspace() {
           >
             <div className="page-head">
               <div>
-                <h1>对局回放</h1>
+                <h1>{theme.names.replayTitle}</h1>
                 {record && (
                   <p className="match-line">
                     <Symbol icon="red" tone="red" size={11} />
-                    <b>{record.red}</b>
+                    <b>{theme.names.scriptLabel(record.red)}</b>
                     <span>对</span>
                     <Symbol icon="blue" tone="blue" size={11} />
-                    <b>{record.blue}</b>
+                    <b>{theme.names.scriptLabel(record.blue)}</b>
                     <span className="seed">种子 {record.replay.seed}</span>
                   </p>
                 )}
@@ -165,7 +165,7 @@ function Workspace() {
                     )}
                     {samples.map((s) => (
                       <option key={s.path} value={s.path}>
-                        {s.label}
+                        {theme.names.scriptLabel(s.red, true)} 对 {theme.names.scriptLabel(s.blue, true)} · 种子 {s.seed}
                       </option>
                     ))}
                   </select>

@@ -3,6 +3,7 @@ import { MAP_SIZE } from '@arena/engine';
 import type { Frame } from '../replay/record.ts';
 import type { FrameView } from '../render/vision.ts';
 import { draw } from '../render/draw.ts';
+import { frameAtProgress } from '../render/anim.ts';
 import { useTheme } from './Theme.tsx';
 
 const coordinates = Array.from({ length: MAP_SIZE }, (_, i) => i);
@@ -36,7 +37,10 @@ export function Board({
   }, []);
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext('2d');
-    if (ctx && pixels) draw(ctx, pixels, theme, palette, previous, frame, before, view, progress);
+    if (ctx && pixels) {
+      const current = frameAtProgress(frame, progress);
+      draw(ctx, pixels, theme, palette, previous, current, before, view, progress);
+    }
   }, [pixels, theme, palette, previous, frame, before, view, progress]);
   const suffix = view.side === 'all' ? '上帝视角' : theme.names.side[view.side] + '视角';
   return (

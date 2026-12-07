@@ -148,7 +148,6 @@ main {
 .play-actions,
 .open-file,
 .primary,
-.legend span,
 .team-name,
 .verified,
 .match-line {
@@ -303,7 +302,6 @@ select,
   font-weight: 650;
 }
 .board-wrap {
-  position: relative;
   background: var(--frame);
   border-block: 1px solid var(--line);
 }
@@ -424,34 +422,43 @@ select,
   font-size: 0.9rem;
 }
 .legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 17px;
-  padding: 10px 18px;
-  border-top: 1px solid var(--line);
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.legend ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 11px 14px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.legend li {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  align-items: start;
+  gap: 7px;
+}
+.legend b {
+  font-size: 0.86rem;
+}
+.legend p {
   color: var(--muted);
   font-size: 0.78rem;
 }
-.legend span {
-  gap: 5px;
-}
 .result {
-  position: absolute;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: 94%;
   display: flex;
-  gap: 13px;
-  align-items: center;
-  padding: 9px 16px;
-  color: var(--on-accent);
-  background: var(--accent);
-  border-radius: 8px;
+  flex-wrap: wrap;
+  gap: 3px 13px;
+  align-items: baseline;
+  padding: 9px 18px;
+  color: var(--accent);
+  background: var(--soft);
+  border-bottom: 1px solid var(--line);
 }
 .result strong {
   font-size: 1.02rem;
+  white-space: nowrap;
 }
 .result span {
   font-size: 0.82rem;
@@ -661,6 +668,7 @@ select,
     align-items: flex-start;
     flex-wrap: wrap;
   }
+  .legend,
   .inspector {
     padding: 13px;
   }
@@ -701,9 +709,11 @@ select,
   .source-tools {
     width: 100%;
     gap: 8px;
+    flex-wrap: wrap;
   }
   .sample-picker {
-    flex: 1;
+    flex: 1 1 max-content;
+    max-width: 100%;
   }
   .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -715,10 +725,6 @@ select,
   .board-mat {
     --gutter: 15px;
     padding: 2px 9px 9px 2px;
-  }
-  .legend {
-    padding: 10px 12px;
-    gap: 8px 13px;
   }
   .view-switch button,
   .speed button {
@@ -736,7 +742,14 @@ select,
     gap: 12px;
   }
   .result {
-    bottom: 12px;
-    gap: 8px;
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .mast nav a canvas {
+    display: none;
+  }
+  .trial-match {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

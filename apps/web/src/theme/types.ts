@@ -1,4 +1,4 @@
-import type { BaseState, BulletState, Dir, Pos, Side, TerrainCode, UnitState } from '@arena/engine';
+import type { BaseState, BulletState, Dir, EndReason, Pos, Side, TerrainCode, UnitId, UnitState } from '@arena/engine';
 
 export interface Palette {
   page: string;
@@ -35,14 +35,43 @@ export interface Palette {
 
 export interface Names {
   product: string;
+  replayTitle: string;
+  trialTitle: string;
+  trialIntro: string;
   unit: string;
   base: string;
   bullet: string;
   terrain: readonly [string, string, string, string, string];
+  terrainHints: Readonly<Record<TerrainCode, string>>;
   side: Record<Side, string>;
+  unitLabel(id: UnitId): string;
+  scriptLabel(id: string, withId?: boolean): string;
+  hp: string;
+  baseHp: string;
+  kills: string;
+  respawnsLeft: string;
+  alive: string;
+  death: string;
+  respawn: string;
+  cooldown: string;
+  fire: string;
+  hints: { unit: string; hp: string; respawn: string; fire: string };
+  reason: Record<EndReason, string>;
+  log: {
+    hitUnit(shooter: string | undefined, target: string, damage: number): string;
+    hitBase(shooter: string | undefined, team: string, damage: number): string;
+    breakWall(shooter: string | undefined): string;
+    unitState(unit: string, action: string): string;
+    baseVictory?(winner: string, opponent: string): string;
+  };
 }
 
 export type EffectKind = 'muzzle' | 'hit' | 'shards' | 'death' | 'respawn' | 'clash';
+export interface BaseImpact {
+  side: Side;
+  damage: number;
+  hp: number;
+}
 export type IconName = 'mark' | 'file' | 'play' | 'pause' | 'prev' | 'next' | 'check' | 'trial' | 'replay' | Side;
 type Painter<T> = (
   ctx: CanvasRenderingContext2D,
@@ -61,7 +90,7 @@ export interface Theme {
     base: Painter<{ side: Side; base: BaseState }>;
     bullet: Painter<{ bullet: BulletState }>;
     fog: Painter<object>;
-    effects: Record<EffectKind, Painter<{ progress: number; side?: Side; dir?: Dir }>>;
+    effects: Record<EffectKind, Painter<{ progress: number; side?: Side; dir?: Dir; baseHit?: BaseImpact }>>;
     icon: Painter<{ name: IconName; color: string }>;
   };
 }

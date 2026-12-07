@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Terrain } from '@arena/engine';
+import { BASE_MAX_HP, Terrain } from '@arena/engine';
 import type { TerrainCode } from '@arena/engine';
 import { useTheme } from './Theme.tsx';
 import type { IconName, Palette } from '../theme/types.ts';
@@ -22,6 +22,8 @@ export function Symbol({ icon, terrain, size = 18, tone = 'text' }: Props) {
       theme.paint.terrain(ctx, cell, size, { code: terrain, palette });
       if (terrain === Terrain.Bush)
         theme.paint.terrain(ctx, cell, size, { code: terrain, foreground: true, palette });
+      if (terrain === Terrain.Base)
+        theme.paint.base(ctx, cell, size, { side: 'red', base: { ...cell, hp: BASE_MAX_HP }, palette });
     }
   }, [theme, palette, icon, terrain, size, tone]);
   return <canvas ref={canvas} aria-hidden="true" style={{ width: size, height: size }} />;

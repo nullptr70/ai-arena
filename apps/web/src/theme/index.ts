@@ -1,8 +1,9 @@
 import { neutral } from './neutral.ts';
+import { snow } from './snow.ts';
 import type { Theme } from './types.ts';
 
-export const DEFAULT_THEME = neutral;
-const themes: readonly Theme[] = [neutral];
+export const DEFAULT_THEME = snow;
+const themes: readonly Theme[] = [snow, neutral];
 
 export function selectTheme(search: string, available = themes): Theme {
   const id = new URLSearchParams(search).get('theme');

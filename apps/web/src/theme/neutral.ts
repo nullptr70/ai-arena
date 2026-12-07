@@ -55,11 +55,11 @@ const light: Palette = {
   coordinate: '#d1ddce',
 };
 
-const angle: Record<Dir, number> = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
-const team = (side: Side, p: Palette) => (side === 'red' ? p.redPiece : p.bluePiece);
+export const angle: Record<Dir, number> = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+export const team = (side: Side, p: Palette) => (side === 'red' ? p.redPiece : p.bluePiece);
 type Ctx = CanvasRenderingContext2D;
 
-function line(c: Ctx, color: string, width: number, points: readonly number[]) {
+export function line(c: Ctx, color: string, width: number, points: readonly number[]) {
   c.strokeStyle = color;
   c.lineWidth = width;
   c.beginPath();
@@ -67,13 +67,13 @@ function line(c: Ctx, color: string, width: number, points: readonly number[]) {
   for (let i = 2; i < points.length; i += 2) c.lineTo(points[i]!, points[i + 1]!);
   c.stroke();
 }
-function circle(c: Ctx, x: number, y: number, radius: number, color: string) {
+export function circle(c: Ctx, x: number, y: number, radius: number, color: string) {
   c.fillStyle = color;
   c.beginPath();
   c.arc(x, y, radius, 0, Math.PI * 2);
   c.fill();
 }
-function box(c: Ctx, x: number, y: number, w: number, h: number, radius: number, color: string) {
+export function box(c: Ctx, x: number, y: number, w: number, h: number, radius: number, color: string) {
   c.fillStyle = color;
   c.beginPath();
   c.roundRect(x, y, w, h, radius);
@@ -291,11 +291,40 @@ export const neutral: Theme = {
   id: 'neutral',
   names: {
     product: '格间',
+    replayTitle: '对局回放',
+    trialTitle: '浏览器试打',
+    trialIntro: '选择双方脚本，在本机打一局并播放回放。',
     unit: '单位',
     base: '基地',
     bullet: '子弹',
     side: { red: '红方', blue: '蓝方' },
     terrain: ['空地', '砖墙', '钢墙', '水面', '草丛'],
+    terrainHints: ['单位可自由通行。', '挡子弹，被击中一次就摧毁。', '挡子弹，无法摧毁。',
+      '单位不能通行，子弹可穿过。', '单位可隐蔽，敌方在 1 格内可见。', '血量 5，降至 0 时摧毁。'],
+    unitLabel: (id) => id,
+    scriptLabel: (id) => id,
+    hp: '血量',
+    baseHp: '血量',
+    kills: '击杀',
+    respawnsLeft: '剩余复活',
+    alive: '存活',
+    death: '阵亡',
+    respawn: '复活',
+    cooldown: '冷却',
+    fire: '发射子弹',
+    hints: {
+      unit: '每方 2 个单位。',
+      hp: '血量 3，受到 3 点伤害后阵亡。',
+      respawn: '阵亡 20 回合后在出生点复活，每个单位可复活 2 次。',
+      fire: '子弹每回合飞 2 格，每 3 回合最多发射一次。',
+    },
+    reason: { base: '基地被摧毁', annihilation: '一方单位全灭', score: '比分领先', draw: '双方比分持平' },
+    log: {
+      hitUnit: (shooter, target, damage) => `${shooter ?? '子弹'} 击中 ${target}（−${damage}）`,
+      hitBase: (shooter, side, damage) => `${shooter ?? '子弹'} 击中${side}基地（−${damage}）`,
+      breakWall: (shooter) => (shooter ?? '子弹') + ' 击碎砖墙',
+      unitState: (unit, action) => `单位 ${unit} ${action}`,
+    },
   },
   colors: { dark, light },
   paint,

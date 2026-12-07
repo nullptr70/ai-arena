@@ -58,15 +58,15 @@ export function Player({ record, autoPlay }: { record: Recording; autoPlay: bool
             view={next}
             progress={drawing === index ? 1 : position - index}
           />
-          {result && ended && (
-            <div className="result" role="status">
-              <strong>{result.winner}</strong>
-              <span>
-                {result.reason} · 结束回合 {ended.tick}
-              </span>
-            </div>
-          )}
         </div>
+        {result && ended && (
+          <div className="result" role="status">
+            <strong>{result.winner}</strong>
+            <span>
+              {result.reason !== result.winner && result.reason + ' · '}结束回合 {ended.tick}
+            </span>
+          </div>
+        )}
         <div className="transport">
           <div className="scrub-label">
             <strong>
@@ -119,14 +119,6 @@ export function Player({ record, autoPlay }: { record: Recording; autoPlay: bool
             </div>
           </div>
         </div>
-        <div className="legend" aria-label="地形图例">
-          {theme.names.terrain.map((label, i) => (
-            <span key={i}>
-              <Symbol terrain={i as TerrainCode} size={15} />
-              {label}
-            </span>
-          ))}
-        </div>
       </section>
       <div className="sidebar">
         <div className="verification">
@@ -135,6 +127,20 @@ export function Player({ record, autoPlay }: { record: Recording; autoPlay: bool
           </span>
           <code>{record.hash}</code>
         </div>
+        <section className="legend" aria-label="地形图例">
+          <h2>地形图例</h2>
+          <ul>
+            {[...theme.names.terrain, theme.names.base].map((label, i) => (
+              <li key={label}>
+                <Symbol terrain={i as TerrainCode} size={30} />
+                <div>
+                  <b>{label}</b>
+                  <p>{theme.names.terrainHints[i as TerrainCode]}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
         <MatchPanel record={record} index={index} side={side} view={view} />
       </div>
     </div>

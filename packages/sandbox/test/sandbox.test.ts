@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, expect, spyOn, test } from 'bun:test';
-import { QuickJSContext } from 'quickjs-emscripten';
+import { QuickJSContext } from 'quickjs-emscripten-core';
 import { buildBotState, createGame, getMap, replayFrames, stateHash } from '@arena/engine';
 import { BOT_SOURCES } from '../../bots/src/index.ts';
 import { runMatch } from '../../../tools/cli/src/runner.ts';

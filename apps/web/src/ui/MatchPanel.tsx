@@ -1,12 +1,20 @@
 import { memo, useMemo } from 'react';
 import { BASE_MAX_HP, UNIT_MAX_HP } from '@arena/engine';
-import type { Side } from '@arena/engine';
+import type { Side, UnitState } from '@arena/engine';
 import { frameView, seesEvent } from '../render/vision.ts';
 import type { FrameView, Perspective } from '../render/vision.ts';
 import { eventText } from '../replay/log.ts';
 import type { Frame, Recording } from '../replay/record.ts';
 import { useTheme } from './Theme.tsx';
 import { Symbol } from './Symbol.tsx';
+import type { Names } from '../theme/types.ts';
+
+function unitStatus(unit: UnitState, tick: number, names: Names) {
+  if (unit.alive) return unit.cooldown > 0 ? `${names.cooldown} · ${unit.cooldown} 回合` : names.alive;
+  if (unit.respawnAt < 0) return '已' + names.death;
+  const remaining = unit.respawnAt - tick;
+  return remaining > 0 ? remaining + ' 回合后' + names.respawn : '待' + names.respawn;
+}
 
 function Team({ side, frame, view, script }: { side: Side; frame: Frame; view: FrameView; script: string }) {
   const { names } = useTheme().theme;
@@ -19,10 +27,10 @@ function Team({ side, frame, view, script }: { side: Side; frame: Frame; view: F
           <Symbol icon={side} tone={side} size={11} />
           {names.side[side]}
         </span>
-        <b className="script-name">{script}</b>
+        <b className="script-name">{names.scriptLabel(script)}</b>
       </div>
       <div className="team-summary">
-        <span>{names.base}血量</span>
+        <span>{names.base}{names.baseHp}</span>
         <span className="hp-track" aria-hidden="true">
           {Array.from({ length: BASE_MAX_HP }, (_, i) => (
             <i key={i} className={i < base.hp ? 'full' : ''} />
@@ -33,16 +41,16 @@ function Team({ side, frame, view, script }: { side: Side; frame: Frame; view: F
           <small>/{BASE_MAX_HP}</small>
         </b>
         <span className="kills">
-          击杀 <b>{state.kills[side]}</b>
+          {names.kills} <b>{state.kills[side]}</b>
         </span>
       </div>
       <table className="roster">
         <thead>
           <tr>
-            <th>{names.unit}</th>
-            <th>血量</th>
-            <th>剩余复活</th>
-            <th>状态</th>
+            <th title={names.hints.unit}>{names.unit}</th>
+            <th title={names.hints.hp}>{names.hp}</th>
+            <th title={names.hints.respawn}>{names.respawnsLeft}</th>
+            <th title={names.hints.fire}>状态</th>
           </tr>
         </thead>
         <tbody>
@@ -52,7 +60,7 @@ function Team({ side, frame, view, script }: { side: Side; frame: Frame; view: F
               const known = view.visibleUnits.has(u.id);
               return (
                 <tr key={u.id}>
-                  <th>{u.id}</th>
+                  <th>{names.unitLabel(u.id)}</th>
                   <td>
                     {known ? (
                       <>
@@ -64,17 +72,7 @@ function Team({ side, frame, view, script }: { side: Side; frame: Frame; view: F
                     )}
                   </td>
                   <td>{known ? u.respawnsLeft : '—'}</td>
-                  <td>
-                    {!known
-                      ? '视野外'
-                      : u.alive
-                        ? '存活'
-                        : u.respawnAt < 0
-                          ? '已阵亡'
-                          : u.respawnAt <= frame.tick
-                            ? '待复活'
-                            : u.respawnAt - frame.tick + ' 回合后复活'}
-                  </td>
+                  <td>{known ? unitStatus(u, frame.tick, names) : '视野外'}</td>
                 </tr>
               );
             })}
@@ -128,7 +126,7 @@ export const MatchPanel = memo(function MatchPanel({
           <ol>
             {entries.map((row) => (
               <li key={row.key}>
-                <span>第 {row.tick} 回合</span>
+                <span>第 {row.tick} 回合</span>{' '}
                 {row.text}
               </li>
             ))}

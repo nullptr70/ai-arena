@@ -5,17 +5,22 @@ import demo1 from '../public/samples/demo-1.json';
 import demo2 from '../public/samples/demo-2.json';
 import { parseRecord, prepareRecord, recordURL } from '../src/replay/record.ts';
 import { eventText, resultText } from '../src/replay/log.ts';
-import { frameMotion, interpolate } from '../src/render/anim.ts';
+import { frameAtProgress, frameMotion, interpolate } from '../src/render/anim.ts';
 import { frameView, seesEvent } from '../src/render/vision.ts';
 import { DEFAULT_THEME, selectTheme } from '../src/theme/index.ts';
-import type { Theme } from '../src/theme/types.ts';
 
-const names = DEFAULT_THEME.names;
+const names = selectTheme('?theme=neutral').names;
 const hits = new Map<number, UnitId>([[3, 'r1']]);
 const baseHit: GameEvent = { type: 'hitBase', side: 'blue', bullet: 3, damage: 1 };
 const init = () => createGame(getMap('arena-01'));
 
-test('事件日志用中文描述射手、目标与实际伤害', () => {
+test('?theme=neutral 恢复中性队名、地形、脚本、事件和终局原因', () => {
+  expect(names.side.red).toBe('红方');
+  expect(names.terrain[3]).toBe('水面');
+  expect(names.scriptLabel('rusher', true)).toBe('rusher');
+  expect(resultText({ winner: 'red', reason: 'base', tick: 40 }, names)).toEqual({
+    winner: '红方获胜', reason: '基地被摧毁',
+  });
   expect(eventText({ type: 'hitUnit', bullet: 3, unit: 'b2', damage: 1 }, names, hits)).toBe(
     'r1 击中 b2（−1）',
   );
@@ -27,18 +32,27 @@ test('事件日志用中文描述射手、目标与实际伤害', () => {
   );
 });
 
-test('主题参数切换名称和颜色，日志与终局原因使用新主题', () => {
-  const snow: Theme = {
-    ...DEFAULT_THEME,
-    id: 'snow',
-    names: { ...names, base: '雪堡' },
-    colors: { ...DEFAULT_THEME.colors, dark: { ...DEFAULT_THEME.colors.dark, accent: '#dcf4fe' } },
-  };
-  const theme = selectTheme('?theme=snow', [DEFAULT_THEME, snow]);
-  expect(theme.colors.dark.accent).toBe('#dcf4fe');
-  expect(eventText(baseHit, theme.names, hits)).toBe('r1 击中蓝方雪堡（−1）');
-  expect(resultText({ winner: 'red', reason: 'base', tick: 40 }, theme.names).reason).toBe('雪堡被摧毁');
+test('默认主题与 ?theme=snow 使用雪仗称呼、伤害和胜负原因', () => {
+  const theme = selectTheme('');
+  expect(theme.id).toBe('snow');
+  expect(selectTheme('?theme=snow')).toBe(theme);
   expect(selectTheme('?theme=unknown')).toBe(DEFAULT_THEME);
+  const snow = theme.names;
+  expect(snow.scriptLabel('rusher', true)).toBe('冲锋队（rusher）');
+  expect(snow.scriptLabel('guard')).toBe('守堡队');
+  expect(snow.scriptLabel('自选脚本', true)).toBe('自选脚本');
+  expect(eventText({ type: 'fire', unit: 'r1', bullet: 3 }, snow, hits)).toBe('红队 1 号 扔雪球');
+  expect(eventText({ type: 'hitUnit', bullet: 3, unit: 'b2', damage: 1 }, snow, hits)).toBe(
+    '红队 1 号 的雪球砸中 蓝队 2 号（体力 −1）',
+  );
+  expect(eventText(baseHit, snow, hits)).toBe('红队 1 号 的雪球砸中 蓝队 的雪堡（耐久 −1）');
+  expect(eventText({ ...baseHit, damage: 0 }, snow, new Map())).toBe('雪球砸中 蓝队 的雪堡（耐久 −0）');
+  expect(eventText({ type: 'death', unit: 'b2' }, snow, hits)).toBe('蓝队 2 号 出局');
+  expect(eventText({ type: 'respawn', unit: 'b2' }, snow, hits)).toBe('蓝队 2 号 重新上场');
+  const result = { winner: 'red', reason: 'base', tick: 52 } as const;
+  expect(eventText({ type: 'end', result }, snow, hits)).toBe('红队 推倒了 蓝队 的雪堡');
+  expect(resultText(result, snow)).toEqual({ winner: '红队获胜', reason: '推倒雪堡' });
+  expect(snow.reason).toEqual({ base: '推倒雪堡', annihilation: '全员出局', score: '比分', draw: '平局' });
 });
 
 test('坐标插值在起点、中点和终点精确落位', () => {
@@ -47,6 +61,27 @@ test('坐标插值在起点、中点和终点精确落位', () => {
   expect(interpolate(a, b, 0)).toEqual(a);
   expect(interpolate(a, b, 0.5)).toEqual({ x: 3.5, y: 5 });
   expect(interpolate(a, b, 1)).toEqual(b);
+});
+
+test('雪堡按雪球抵达顺序损失耐久，只有最后一次有效命中才坍塌', () => {
+  const before = init();
+  const base = before.bases.blue;
+  base.hp = 2;
+  for (const [i, distance] of [1, 2, 2].entries())
+    before.bullets.push({ x: base.x - distance, y: base.y, dir: 'right', id: i, owner: 'red' });
+  const after = cloneState(before);
+  after.bases.blue.hp = 0;
+  after.bullets = [];
+  const events: GameEvent[] = before.bullets.map(({ id }) => ({
+    type: 'hitBase', side: 'blue', bullet: id, damage: id < 2 ? 1 : 0,
+  }));
+  const motion = frameMotion(before, after, events);
+  const frame = { tick: 0, state: after, events, motion };
+  expect(motion.effects.map((effect) => effect.baseHit?.hp)).toEqual([1, 0, undefined]);
+  expect(frameAtProgress(frame, 0.25).state.bases.blue.hp).toBe(2);
+  expect(frameAtProgress(frame, 0.6).state.bases.blue.hp).toBe(1);
+  expect(frameAtProgress(frame, 0.85)).toBe(frame);
+  expect(after.bases.blue.hp).toBe(0);
 });
 
 test('雾区的 225 个格与引擎敌弹可见范围一致，草丛另行隐藏敌人', () => {
@@ -82,6 +117,7 @@ test('视角日志隐藏不可见的射手和开火事件', () => {
     view = frameView(state, 'blue');
   expect(seesEvent({ type: 'fire', unit: 'r1', bullet: 3 }, view, frameMotion(state, state, []))).toBe(false);
   expect(eventText(baseHit, names, hits, view)).toBe('子弹 击中蓝方基地（−1）');
+  expect(eventText(baseHit, DEFAULT_THEME.names, hits, view)).toBe('雪球砸中 蓝队 的雪堡（耐久 −1）');
 });
 
 test('无效文件、缺少 replay、非法动作和推演错误都有中文反馈', () => {

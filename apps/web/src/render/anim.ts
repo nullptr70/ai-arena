@@ -1,6 +1,7 @@
 import { BULLET_SPEED, MAP_SIZE } from '@arena/engine';
 import type { BulletState, Dir, GameEvent, GameState, Pos, Side, UnitId } from '@arena/engine';
-import type { EffectKind } from '../theme/types.ts';
+import type { BaseImpact, EffectKind } from '../theme/types.ts';
+import type { Frame } from '../replay/record.ts';
 
 export function interpolate(a: Pos, b: Pos, progress: number): Pos {
   return { x: a.x + (b.x - a.x) * progress, y: a.y + (b.y - a.y) * progress };
@@ -32,6 +33,7 @@ export interface Effect {
   side?: Side;
   dir?: Dir;
   unit?: UnitId;
+  baseHit?: BaseImpact;
 }
 export interface Motion {
   flights: Map<number, Flight>;
@@ -42,12 +44,26 @@ export function arrival(flight: Flight) {
   return 0.22 + 0.29 * steps(flight.bullet, flight.to);
 }
 
+// A snapshot contains every hit for the turn. Restore the HP of any hit still in flight.
+export function frameAtProgress(frame: Frame, progress: number): Frame {
+  if (progress >= 1) return frame;
+  let bases = frame.state.bases;
+  for (const { baseHit, start } of frame.motion.effects) {
+    if (!baseHit || progress >= start) continue;
+    if (bases === frame.state.bases) bases = { ...bases };
+    const base = bases[baseHit.side];
+    bases[baseHit.side] = { ...base, hp: base.hp + baseHit.damage };
+  }
+  return bases === frame.state.bases ? frame : { ...frame, state: { ...frame.state, bases } };
+}
+
 // Reconstruct display positions from the two snapshots and the engine's ordered events.
 // A dead unit's final state already points at its spawn, even when the hit was elsewhere.
 export function frameMotion(before: GameState, after: GameState, events: GameEvent[]): Motion {
   const moves = new Map<UnitId, Pos>();
   const flights = new Map<number, Flight>();
   const effects: Effect[] = [];
+  const baseHp = { red: before.bases.red.hp, blue: before.bases.blue.hp };
   function track(bullet: BulletState, fresh: boolean) {
     flights.set(bullet.id, { bullet, to: bullet, survives: false, fresh });
   }
@@ -71,10 +87,16 @@ export function frameMotion(before: GameState, after: GameState, events: GameEve
         const flight = flights.get(event.bullet)!;
         flight.to =
           event.type === 'hitUnit' ? pos! : event.type === 'hitBase' ? after.bases[event.side] : event;
+        let baseHit: Effect['baseHit'];
+        if (event.type === 'hitBase' && event.damage) {
+          baseHp[event.side] -= event.damage;
+          baseHit = { side: event.side, damage: event.damage, hp: baseHp[event.side] };
+        }
         effects.push({
           kind: event.type === 'hitWall' && event.destroyed ? 'shards' : 'hit',
           pos: flight.to,
           unit: unit?.id,
+          baseHit,
           start: arrival(flight),
         });
         break;
