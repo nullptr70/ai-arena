@@ -6,6 +6,7 @@ import { harness } from './harness.ts';
 
 export interface SandboxLimits {
   tickCpuMs: number;
+  matchCpuMs: number;
   initCpuMs: number;
   memoryBytes: number;
   wasmPages: number;
@@ -21,7 +22,7 @@ const MAX_WASM_PAGES = 32768;
 const WASM_PAGE_BYTES = 64 * 1024;
 
 export const DEFAULT_LIMITS: Readonly<SandboxLimits> = Object.freeze({
-  tickCpuMs: 10, initCpuMs: 50, memoryBytes: 8 * 1024 * 1024,
+  tickCpuMs: 50, matchCpuMs: 4000, initCpuMs: 50, memoryBytes: 8 * 1024 * 1024,
   wasmPages: INITIAL_WASM_PAGES, stackBytes: 256 * 1024,
   maxLogLines: 20, maxLogChars: 2000, maxOutputChars: 2000,
 });
@@ -39,6 +40,7 @@ export interface TickResult {
 }
 export interface BotRunner {
   readonly loadError: BotError | null;
+  readonly cpuUsedMs: number;
   tick(state: BotState): TickResult;
   dispose(): void;
   readonly disposed: boolean;
@@ -100,6 +102,7 @@ class QuickJSBot implements BotRunner {
   private vm?: { context: QuickJSContext; module: QuickJSWASMModule };
   private deadline: number;
   private interrupted = false;
+  private usedMs = 0;
 
   constructor(module: QuickJSWASMModule, opts: CreateBotOptions, private readonly limits: SandboxLimits) {
     this.deadline = performance.now() + limits.initCpuMs;
@@ -122,6 +125,7 @@ class QuickJSBot implements BotRunner {
   }
 
   get disposed(): boolean { return !this.vm; }
+  get cpuUsedMs(): number { return this.usedMs; }
 
   get wasmMemoryBytes(): number | undefined {
     return this.vm?.module.getWasmMemory().buffer.byteLength;
@@ -139,6 +143,10 @@ class QuickJSBot implements BotRunner {
   }
 
   private expired(): boolean { return this.interrupted || performance.now() >= this.deadline; }
+
+  private matchTimeError(): BotError {
+    return { kind: 'timeout', message: `本局计算时间预算（${this.limits.matchCpuMs / 1000} 秒）已用完` };
+  }
 
   private timeError(loading: boolean, detail = '', stack = ''): BotError {
     const budget = loading ? `加载超时（${this.limits.initCpuMs} ms）` : `超过 ${this.limits.tickCpuMs} ms`;
@@ -213,11 +221,16 @@ class QuickJSBot implements BotRunner {
 
   tick(state: BotState): TickResult {
     const start = performance.now();
+    const remaining = this.limits.matchCpuMs - this.usedMs;
+    if (remaining <= 0) {
+      return { output: undefined, error: this.matchTimeError(), logs: [], cpuMs: 0 };
+    }
     const ctx = this.vm?.context;
     if (!ctx) {
       return { output: undefined, error: botError('dead', this.loadError?.message ?? '已销毁'), logs: [], cpuMs: 0 };
     }
-    this.deadline = start + this.limits.tickCpuMs;
+    const allowance = Math.min(this.limits.tickCpuMs, remaining);
+    this.deadline = start + allowance;
     this.interrupted = false;
     let output: TickResult['output'];
     let error: BotError | null = null;
@@ -248,7 +261,14 @@ class QuickJSBot implements BotRunner {
         error = botError('runtime', String(e));
       }
     }
-    return { output: error ? undefined : output, error, logs, cpuMs: performance.now() - start };
+    const cpuMs = performance.now() - start;
+    this.usedMs += cpuMs;
+    // 日志和诊断也计入本回合用时。保留单回合中断的原始位置。
+    if (cpuMs >= allowance && error?.kind !== 'dead') {
+      if (allowance === remaining) error = this.matchTimeError();
+      else if (!error) error = this.timeError(false);
+    }
+    return { output: error ? undefined : output, error, logs, cpuMs };
   }
 }
 

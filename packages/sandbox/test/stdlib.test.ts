@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { buildBotState, createGame, getMap, Terrain } from '@arena/engine';
 import type { BotState, Side } from '@arena/engine';
-import { DEFAULT_LIMITS, loadSandbox, STDLIB_SOURCE } from '../src/index.ts';
+import { loadSandbox, STDLIB_SOURCE } from '../src/index.ts';
 import type { BotRunner } from '../src/index.ts';
 
 function board(side: Side = 'red'): BotState {
@@ -294,7 +294,7 @@ test('标准库只提供九个冻结函数，回合钩子不可改写或删除',
   });
 });
 
-test('单回合 20 个不同目标寻路和 200 次射线检查在默认 10 ms 内完成', async () => {
+test('单回合 20 个不同目标寻路和 200 次射线检查最快一次低于 10 ms', async () => {
   const runner = await script(`
     let steps = 0, hits = 0;
     for (let i = 0; i < 20; i++) {
@@ -314,5 +314,5 @@ test('单回合 20 个不同目标寻路和 200 次射线检查在默认 10 ms �
   expect(result.error).toBeNull();
   expect(result.output?.hits).toBe(200);
   expect(result.output?.steps).toBeGreaterThan(0);
-  expect(result.cpuMs).toBeLessThan(DEFAULT_LIMITS.tickCpuMs);
+  expect(result.cpuMs).toBeLessThan(10);
 });

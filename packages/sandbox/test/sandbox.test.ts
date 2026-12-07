@@ -83,11 +83,70 @@ function fails(runner: BotRunner, kind: BotErrorKind) {
   return tick;
 }
 
-test('死循环触发 timeout，保留中断前的日志，耗时小于 50 ms', async () => {
+test('死循环触发 timeout，保留中断前的日志，耗时小于单回合上限加 30 ms', async () => {
   const result = fails(await bot('console.log("开始"); while (true) {}'), 'timeout');
-  expect(result.cpuMs).toBeLessThan(50);
+  expect(result.cpuMs).toBeLessThan(DEFAULT_LIMITS.tickCpuMs + 30);
   expect(result.error!.message).toContain('bot.js:2');
   expect(result.logs).toEqual(['开始']);
+});
+
+test('每回合约 30 ms 的脚本耗尽整局预算后直接返回 timeout', async () => {
+  const matchCpuMs = 200;
+  // guest 禁用了 Date。测试通过 state.tick 传入循环次数，并按实际耗时校准至约 30 ms。
+  const runner = await bot(`
+    let n = 0;
+    for (let i = 0; i < state.tick; i++) n += i % 7;
+    return { n };
+  `, { matchCpuMs });
+  expect(runner.cpuUsedMs).toBe(0);
+  let iterations = 500_000;
+  let total = 0;
+  let successful = 0;
+  let exhausted = false;
+  for (let tick = 0; tick < 20; tick++) {
+    const remaining = matchCpuMs - total;
+    const result = runner.tick({ ...view, tick: iterations });
+    total += result.cpuMs;
+    expect(runner.cpuUsedMs).toBe(total);
+    if (result.error) {
+      expect(remaining).toBeGreaterThan(0);
+      expect(remaining).toBeLessThan(DEFAULT_LIMITS.tickCpuMs);
+      expect(result.error).toEqual({ kind: 'timeout', message: '本局计算时间预算（0.2 秒）已用完' });
+      expect(result.output).toBeUndefined();
+      expect(total).toBeGreaterThanOrEqual(matchCpuMs);
+      exhausted = true;
+      break;
+    }
+    expect(result.output?.n).toBeGreaterThan(0);
+    successful++;
+    // 限制单次增幅，避免 WASM 解释器预热时的耗时变化造成大幅超调。
+    iterations = Math.round(iterations * Math.min(2, 30 / result.cpuMs));
+  }
+  expect(successful).toBeGreaterThanOrEqual(2);
+  expect(exhausted).toBe(true);
+  for (let i = 0; i < 3; i++) {
+    const result = fails(runner, 'timeout');
+    expect(result.error!.message).toBe('本局计算时间预算（0.2 秒）已用完');
+    expect(result.cpuMs).toBeLessThan(2);
+    expect(result.logs).toEqual([]);
+    total += result.cpuMs;
+    expect(runner.cpuUsedMs).toBe(total);
+  }
+});
+
+test('一方耗尽整局预算后持续 stay，对方正常执行且宿主仍可运行', async () => {
+  const red = { name: 'busy', source: 'function onTick() { while (true) {} }' };
+  const blue = { name: 'blue', source: 'function onTick() { return { b2: "up" }; }' };
+  const record = await runSandboxedMatch(sandbox, { ...match, red, blue, limits: { matchCpuMs: 200 } });
+  const turns = record.result.tick + 1;
+  expect(turns).toBeGreaterThan(5);
+  expect(record.errors).toEqual({ red: turns, blue: 0 });
+  expect(record.errorSamples.red.every(error => error.kind === 'timeout')).toBe(true);
+  expect(record.errorSamples.red.some(error => error.message.includes('预算'))).toBe(true);
+  expect(record.cpuMs.red.total).toBeGreaterThanOrEqual(200);
+  expect(record.cpuMs.red.total).toBeLessThan(200 + DEFAULT_LIMITS.tickCpuMs + 30);
+  expect(record.replay.actions).toBe('sssu'.repeat(turns));
+  expect((await bot('return { ok: true };')).tick(view).output).toEqual({ ok: true });
 });
 
 test('脚本捕获异常仍不能吞掉 CPU 中断', async () => {
