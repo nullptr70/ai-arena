@@ -10,6 +10,8 @@
     "tools/*/test",
     "packages/bots/src",
     "packages/sandbox/src",
-    "packages/sandbox/test"
+    "packages/sandbox/test",
+    "apps/web/test",
+    "apps/web/scripts"
   ]
 }

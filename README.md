@@ -14,3 +14,8 @@
 
 - 运行 `bun run match --red rusher --blue guard --seed 1 --every 100 --out match.json`，每 100 回合显示棋盘，并将对局记录写入文件。
 - 运行 `bun run replay:verify match.json` 重新推演，校验终局哈希和胜负结果。
+
+## 前端
+
+运行 `bun run web:dev` 在 5173 端口打开回放器，`#/trial` 可在浏览器内试打。
+运行 `bun run web:build` 生成可静态部署的 `apps/web/dist`，再用 `bun run web:preview` 在 4173 端口预览。
