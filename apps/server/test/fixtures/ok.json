@@ -1,0 +1,14 @@
+[
+  {
+    "text": "```js\nfunction onTick() { return {}; }\n```\n【说明】两名队员守在原地，等对方靠近雪堡。",
+    "usage": {
+      "prompt_tokens": 120,
+      "completion_tokens": 42,
+      "prompt_cache_hit_tokens": 96,
+      "prompt_cache_miss_tokens": 24,
+      "completion_tokens_details": {
+        "reasoning_tokens": 12
+      }
+    }
+  }
+]

@@ -19,3 +19,8 @@
 
 运行 `bun run web:dev` 在 5173 端口打开回放器，`#/trial` 可在浏览器内试打。
 运行 `bun run web:build` 生成可静态部署的 `apps/web/dist`，再用 `bun run web:preview` 在 4173 端口预览。
+
+## 服务端
+
+在仓库根目录参考 `.env.example` 配置 DeepSeek，运行 `bun run server:dev`，默认端口为 8787。
+本地试用可运行 `LLM_PROVIDER=mock LLM_MOCK_SCRIPT=apps/server/test/fixtures/ok.json bun run server:dev`。向 `POST /api/generate` 提交战术后，通过 `GET /api/generate/:jobId/events` 读取进度及回放。

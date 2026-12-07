@@ -11,6 +11,8 @@
     "packages/bots/src",
     "packages/sandbox/src",
     "packages/sandbox/test",
+    "apps/server/src",
+    "apps/server/test",
     "apps/web/test",
     "apps/web/scripts"
   ]

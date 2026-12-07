@@ -1,0 +1,12 @@
+{
+  "name": "@arena/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@arena/bots": "workspace:*",
+    "@arena/engine": "workspace:*",
+    "@arena/sandbox": "workspace:*",
+    "hono": "4.13.23"
+  }
+}
