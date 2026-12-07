@@ -33,6 +33,8 @@ export function CreatePage({ generation: g }: { generation: Generation }) {
   const done = g.progress.done;
   const original = g.job?.draft ?? g.draft;
   const count = [...g.draft.tactic].length;
+  const revising = g.draft.previousCode !== undefined;
+  const mode = !revising ? '全新生成' : '修改模式：将基于' + (g.draft.versionNumber ? ' v' + g.draft.versionNumber + ' ' : '上一版脚本') + '修改';
   function save() {
     if (!done?.ok) return;
     const saved = saveVersion({ id: crypto.randomUUID(), createdAt: Date.now(), tactic: original.tactic,
@@ -42,7 +44,7 @@ export function CreatePage({ generation: g }: { generation: Generation }) {
     g.reset({ tactic: '' }); location.hash = '/versions';
   }
   function revise(code?: string) {
-    setSaveError(''); g.edit({ ...original, previousCode: code ?? original.previousCode });
+    setSaveError(''); g.edit({ ...original, previousCode: code ?? original.previousCode, versionNumber: code ? undefined : original.versionNumber });
     requestAnimationFrame(() => textarea.current?.focus());
   }
   return <div className="tactic-page"><div className="page-head"><div><h1>写战术</h1>
@@ -59,14 +61,16 @@ export function CreatePage({ generation: g }: { generation: Generation }) {
       {g.job && <details className="history-fold"><summary>查看生成进度</summary><Timeline progress={g.progress} start={g.job.start} /></details>}
     </> : <div className="create-columns"><form className="tactic-form" onSubmit={e => { e.preventDefault(); setSaveError(''); void g.submit(); }}>
       <div className="form-label"><label htmlFor="tactic">你的战术描述</label><small id="word-count">{count} / 1000 字</small></div>
-      <textarea id="tactic" ref={textarea} value={g.draft.tactic} disabled={busy} aria-describedby="word-count" placeholder={theme.names.tacticPlaceholder}
-        onChange={e => g.setDraft({ ...g.draft, tactic: [...e.target.value].slice(0, 1000).join('') })} />
+      <textarea id="tactic" ref={textarea} value={g.draft.tactic} disabled={busy} aria-describedby="word-count draft-mode" placeholder={theme.names.tacticPlaceholder}
+        onChange={e => g.changeTactic(e.target.value, 'typing')} />
+      <div className="draft-mode"><span id="draft-mode">{mode}</span>
+        {revising && <button type="button" disabled={busy} onClick={() => { g.changeTactic(g.draft.tactic, 'fresh'); textarea.current?.focus(); }}>改为全新生成</button>}</div>
+      {g.notice && <p className="form-message" role="status">{g.notice}</p>}
       <div className="example-label">试试这些战术</div><div className="examples">{theme.names.examples.map(ex =>
-        <button type="button" key={ex.label} disabled={busy} onClick={() => { g.setDraft({ ...g.draft, tactic: ex.tactic }); textarea.current?.focus(); }}>{ex.label}</button>)}</div>
+        <button type="button" key={ex.label} disabled={busy} onClick={() => { g.changeTactic(ex.tactic, 'fresh'); textarea.current?.focus(); }}>{ex.label}</button>)}</div>
       <div className="submit-row">{!busy ? <button className="primary" disabled={!g.draft.tactic.trim()} type="submit">生成脚本<Symbol icon="next" size={15} tone="onAccent" /></button> :
         <><span>{g.status === 'submitting' ? '正在提交…' : g.status === 'offline' ? '等待重新连接' : '正在生成…'}</span><button type="button" onClick={g.cancel}>取消等待</button></>}
       </div>
-      {g.notice && <p className="form-message" role="status">{g.notice}</p>}
       {g.status === 'offline' && <button type="button" onClick={g.reconnect}>重新连接</button>}
     </form>{g.job ? <Timeline progress={g.progress} start={g.job.start} /> : <TrainingField />}</div>}
   </div>;

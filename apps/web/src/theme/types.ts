@@ -35,6 +35,8 @@ export interface Palette {
 
 export interface Names {
   product: string;
+  shortProduct: string;
+  defenseHint(tick: number): string;
   replayTitle: string;
   trialTitle: string;
   trialIntro: string;

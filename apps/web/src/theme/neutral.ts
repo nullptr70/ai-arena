@@ -291,6 +291,10 @@ export const neutral: Theme = {
   id: 'neutral',
   names: {
     product: '格间',
+    shortProduct: '格间',
+    defenseHint(tick) {
+      return this.scriptLabel('rusher') + ' 在第 ' + tick + ' 回合摧毁了你的' + this.base + '。可以安排一个' + this.unit + '留守，或等对方靠近后再反击。';
+    },
     replayTitle: '对局回放',
     trialTitle: '浏览器试打',
     trialIntro: '选择双方脚本，在本机打一局并播放回放。',

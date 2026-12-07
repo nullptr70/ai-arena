@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { emptyProgress, opponents, reduceEvent, score } from '../src/create/events.ts';
+import { emptyProgress, needsDefenseHint, opponents, reduceEvent, score } from '../src/create/events.ts';
+import { updateTactic } from '../src/create/draft.ts';
+import { snow } from '../src/theme/snow.ts';
+import { neutral } from '../src/theme/neutral.ts';
 import type { GenerateEvent, Done } from '../src/create/events.ts';
 import { submitTactic } from '../src/create/api.ts';
 
@@ -36,9 +39,30 @@ test('乱序按事件 id 排序，重连续读不会重复步骤', () => {
   expect(state.done).toEqual(success);
   expect(reduceEvent(state, entries[1]!)).toBe(state);
 });
-test('红队视角汇总胜平负', () => {
+test('战绩按胜、负、平排序并省略零项', () => {
+  expect(score([{ winner: null }, { winner: 'blue' }, { winner: 'red' }])).toBe('1 胜 1 负 1 平');
+  expect(score([{ winner: 'blue' }, { winner: null }, { winner: 'blue' }])).toBe('2 负 1 平');
+  expect(score([{ winner: 'blue' }, { winner: 'red' }, { winner: 'blue' }])).toBe('1 胜 2 负');
   expect(score([{ winner: 'red' }, { winner: null }, { winner: 'red' }])).toBe('2 胜 1 平');
   expect(score([{ winner: 'blue' }])).toBe('1 负');
+});
+test('仅对冲锋队因基地被推倒而落败时提示防守', () => {
+  const loss = { winner: 'blue', reason: 'base', tick: 37 } as const;
+  expect(needsDefenseHint('rusher', loss)).toBe(true);
+  expect(needsDefenseHint('guard', loss)).toBe(false);
+  expect(needsDefenseHint('rusher', { ...loss, winner: 'red' })).toBe(false);
+  expect(needsDefenseHint('rusher', { ...loss, winner: null })).toBe(false);
+  expect(needsDefenseHint('rusher', { ...loss, reason: 'score' })).toBe(false);
+  expect(snow.names.defenseHint(37)).toBe('冲锋队 37 回合就推倒了你的雪堡。试试在战术里安排一名队员守家，或者等它靠近再反击。');
+  expect(neutral.names.defenseHint(37)).toContain('第 37 回合摧毁了你的基地');
+});
+test('选择示例或切换全新生成会清除旧代码和父版本，手动编辑保留修改模式', () => {
+  const saved = { tactic: '守家', previousCode: 'old', parentId: 'parent', versionNumber: 3 };
+  for (const draft of [saved, { tactic: '守家', previousCode: 'latest' }]) {
+    expect(updateTactic(draft, '增加反击', 'typing')).toEqual({ ...draft, tactic: '增加反击' });
+    expect(updateTactic(draft, '示例战术', 'fresh')).toEqual({ tactic: '示例战术' });
+    expect(updateTactic(draft, draft.tactic, 'fresh')).toEqual({ tactic: draft.tactic });
+  }
 });
 test('202 返回任务编号，修改请求带上旧代码', async () => {
   const input = { tactic: '守堡', previousCode: 'function onTick(){}' };

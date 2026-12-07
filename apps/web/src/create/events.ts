@@ -44,8 +44,12 @@ export function reduceEvent(state: Progress, entry: Delivery): Progress {
 }
 
 export const outcome = (winner: MatchResult['winner']) => winner === null ? '平' : winner === 'red' ? '胜' : '负';
+export function needsDefenseHint(opponent: string, result: MatchResult) {
+  return opponent === 'rusher' && result.winner === 'blue' && result.reason === 'base';
+}
+
 export function score(results: { winner: MatchResult['winner'] }[]) {
-  return (['胜', '平', '负'] as const).map(label => {
+  return (['胜', '负', '平'] as const).map(label => {
     const count = results.filter(r => outcome(r.winner) === label).length;
     return count ? count + ' ' + label : '';
   }).filter(Boolean).join(' ') || '暂无战绩';

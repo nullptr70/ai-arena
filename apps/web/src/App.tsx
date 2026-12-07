@@ -102,9 +102,9 @@ function Workspace() {
     <>
       <header className="mast">
         <div className="mast-inner">
-          <a className="brand" href="#/" aria-label={theme.names.product + '首页'}>
+          <a className="brand" href="#/" title={theme.names.product} aria-label={theme.names.product + '首页'}>
             <Symbol icon="mark" tone="accent" size={27} />
-            <b>{theme.names.product}</b>
+            <b className="brand-full">{theme.names.product}</b><b className="brand-short">{theme.names.shortProduct}</b>
           </a>
           <nav aria-label="主导航">
             {([['/', '写战术'], ['/versions', '我的版本'], ['/replay', '回放']] as const).map(([path, label]) => (
@@ -114,8 +114,8 @@ function Workspace() {
         </div>
       </header>
       <main>
-        {route === '/versions' ? <VersionsPage onEdit={v => {
-          generation.edit({ tactic: v.tactic, previousCode: v.code, parentId: v.id }); location.hash = '/';
+        {route === '/versions' ? <VersionsPage onEdit={(v, versionNumber) => {
+          generation.edit({ tactic: v.tactic, previousCode: v.code, parentId: v.id, versionNumber }); location.hash = '/';
         }} /> : route === '/trial' ? (
           <TrialPage
             onFinish={(result) => {

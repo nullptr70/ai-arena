@@ -286,6 +286,10 @@ export const snow: Theme = {
   id: 'snow',
   names: {
     product: '校园雪仗（暂定名）',
+    shortProduct: '校园雪仗',
+    defenseHint(tick) {
+      return this.scriptLabel('rusher') + ' ' + tick + ' 回合就推倒了你的' + this.base + '。试试在战术里安排一名' + this.unit + '守家，或者等它靠近再反击。';
+    },
     replayTitle: '雪仗回放',
     trialTitle: '雪仗试打',
     trialIntro: '选择两队脚本，在本机打一场雪仗并观看回放。',

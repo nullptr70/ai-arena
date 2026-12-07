@@ -35,7 +35,9 @@ export function Timeline({ progress, start }: { progress: Progress; start: numbe
       const active = !step.pending && step.end === undefined;
       return <li key={step.id} className={step.pending ? 'pending' : active ? 'current' : 'finished'} aria-current={active ? 'step' : undefined}>
         <span className="step-marker">{!active && !step.pending && <Symbol icon="check" tone="accent" size={14} />}</span>
-        <span>{label(step)}</span>{step.result && <b>{outcome(step.result.winner)}</b>}
+        <span>{label(step)}{step.kind === 'llm' && active && <small className="wait-hint">
+          {now - step.start > 90_000 ? '比平时慢一些，请再等等' : '通常需要 30–60 秒'}
+        </small>}</span>{step.result && <b>{outcome(step.result.winner)}</b>}
         {!step.pending && <small>{seconds((step.end ?? now) - step.start)}</small>}
       </li>;
     })}</ol></section>;

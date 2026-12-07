@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { eventsUrl, submitTactic } from './api.ts';
+import { updateTactic, type Draft } from './draft.ts';
 import { emptyProgress, reduceEvent } from './events.ts';
 import type { Delivery, GenerateEvent, Progress } from './events.ts';
 
-export interface Draft { tactic: string; previousCode?: string; parentId?: string }
 interface Job { id: string; draft: Draft; start: number }
 const pendingKey = 'arena.generate.pending.v1';
 function restore(): { job?: Job; progress: Progress } {
@@ -88,8 +88,12 @@ export function useGeneration() {
     }
   }
   function cancel() { reset(draft); setNotice('已取消等待，服务器仍会完成这次生成。'); }
+  function changeTactic(tactic: string, source: 'typing' | 'fresh') {
+    setDraft(updateTactic(draft, tactic, source));
+    if (source === 'fresh') setNotice(draft.previousCode !== undefined ? '已切换为全新生成' : '');
+  }
   function reconnect() { setNotice(''); setStatus('watching'); }
   function edit(next: Draft) { reset(next); setNotice('补充或修改你的描述后重新生成'); }
-  return { draft, setDraft, job, progress, status, notice, submit, cancel, reconnect, edit, reset };
+  return { draft, changeTactic, job, progress, status, notice, submit, cancel, reconnect, edit, reset };
 }
 export type Generation = ReturnType<typeof useGeneration>;
