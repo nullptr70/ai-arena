@@ -1,0 +1,20 @@
+{$API_DOMAIN} {
+	log {
+		output stdout
+	}
+
+	request_body {
+		max_size 64KiB
+	}
+
+	# API 的普通响应为 JSON。按响应类型启用压缩，让 SSE 始终逐条发送。
+	encode zstd gzip {
+		match {
+			header Content-Type application/json*
+		}
+	}
+
+	reverse_proxy 127.0.0.1:8787 {
+		flush_interval -1
+	}
+}

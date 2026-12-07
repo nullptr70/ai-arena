@@ -1,0 +1,25 @@
+[Unit]
+Description=校园雪仗 API
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=arena
+Group=arena
+WorkingDirectory=/opt/arena
+EnvironmentFile=/etc/arena/arena.env
+ExecStart=/usr/local/bin/bun apps/server/src/index.ts
+Restart=always
+RestartSec=3
+MemoryMax=600M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/arena
+PrivateTmp=true
+ProtectHome=true
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
