@@ -25,7 +25,7 @@ const dark: Palette = {
 };
 
 const sideNames = { red: '红队', blue: '蓝队' };
-const scripts = new Map([['rusher', '冲锋队'], ['guard', '守堡队']]);
+const scripts = new Map([['rusher', '冲锋队'], ['guard', '守堡队'], ['ambusher', '松林伏击队'], ['player', '我的队伍']]);
 const shot = (shooter?: string) => shooter ? shooter + ' 的雪球' : '雪球';
 type Ctx = CanvasRenderingContext2D;
 const mitten = { x: 0.405, y: -0.255 };
@@ -289,6 +289,13 @@ export const snow: Theme = {
     replayTitle: '雪仗回放',
     trialTitle: '雪仗试打',
     trialIntro: '选择两队脚本，在本机打一场雪仗并观看回放。',
+    tacticPlaceholder: '用一段话描述你的雪仗战术，比如：一个人守雪堡，另一个人躲进松林偷袭……',
+    examples: [
+      { label: '一攻一守', tactic: '一个队员守在自家雪堡前，另一个绕开对手，去推倒对方雪堡。' },
+      { label: '松林伏击', tactic: '两名队员分别躲进附近的松林，等对手进入射线后再扔雪球。' },
+      { label: '双人推进', tactic: '两名队员从不同路线向对方雪堡推进，一人开路，另一人掩护。' },
+      { label: '守堡反击', tactic: '队员分守雪堡两侧，看见对手靠近就扔雪球，体力低时退回松林。' },
+    ],
     unit: '队员', base: '雪堡', bullet: '雪球', side: sideNames,
     terrain: ['雪地', '雪墙', '冰墙', '冰湖', '松林'],
     terrainHints: ['队员可自由通行。', '挡雪球，被砸一次就塌。', '挡雪球，砸不坏。',

@@ -294,6 +294,13 @@ export const neutral: Theme = {
     replayTitle: '对局回放',
     trialTitle: '浏览器试打',
     trialIntro: '选择双方脚本，在本机打一局并播放回放。',
+    tacticPlaceholder: '用一段话描述你的战术，比如：一个单位防守基地，另一个进入草丛伏击……',
+    examples: [
+      { label: '一攻一守', tactic: '一个单位守在基地前，另一个绕开敌人攻击敌方基地。' },
+      { label: '草丛伏击', tactic: '两个单位分别进入草丛埋伏，有敌人进入射线后开火。' },
+      { label: '双路推进', tactic: '两个单位分两路推进，一个开路，另一个掩护。' },
+      { label: '防守反击', tactic: '两个单位分守基地两侧，敌人进入射线后开火。' },
+    ],
     unit: '单位',
     base: '基地',
     bullet: '子弹',

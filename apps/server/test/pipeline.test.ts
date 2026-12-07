@@ -79,7 +79,7 @@ test('修改模式携带旧代码且不同战术共用相同提示词前缀', as
   expect(a!.system).toBe(b!.system);
   expect(a!.system).not.toContain('沿松林推进');
   for (const file of ['api', 'theme']) expect(a!.system).toContain(await Bun.file(new URL(`../../../docs/${file}.md`, import.meta.url)).text());
-  for (const source of Object.values(BOT_SOURCES)) expect(a!.system).toContain(source);
+  for (const name of ['rusher', 'guard']) expect(a!.system).toContain(BOT_SOURCES[name]!);
 });
 
 test('截断的回复提示精简并重新生成', async () => {

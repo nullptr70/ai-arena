@@ -38,6 +38,8 @@ export interface Names {
   replayTitle: string;
   trialTitle: string;
   trialIntro: string;
+  tacticPlaceholder: string;
+  examples: readonly { label: string; tactic: string }[];
   unit: string;
   base: string;
   bullet: string;

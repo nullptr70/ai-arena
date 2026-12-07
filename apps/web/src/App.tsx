@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
 import { parseRecord, prepareRecord, recordURL } from './replay/record.ts';
 import type { Recording } from './replay/record.ts';
+import { CreatePage } from './create/CreatePage.tsx';
+import { useGeneration } from './create/useGeneration.ts';
+import { VersionsPage } from './versions/VersionsPage.tsx';
 import { Player } from './ui/Player.tsx';
 import { ThemeProvider, useTheme } from './ui/Theme.tsx';
 import { Symbol } from './ui/Symbol.tsx';
@@ -14,11 +17,12 @@ const samples = [
 ];
 type Source = { path: string } | { file: File } | { trial: TrialRecord };
 const initialPath = () => new URLSearchParams(location.search).get('record') ?? samples[0]!.path;
-const trialRoute = () => location.hash === '#/trial';
+const currentRoute = () => location.hash.slice(1) || (new URLSearchParams(location.search).has('record') ? '/replay' : '/');
 
 function Workspace() {
+  const generation = useGeneration();
   const { theme } = useTheme();
-  const [trial, setTrial] = useState(trialRoute);
+  const [route, setRoute] = useState(currentRoute);
   const [source, setSource] = useState<Source>(() => ({ path: initialPath() }));
   const [record, setRecord] = useState<Recording | null>(null);
   const [revision, setRevision] = useState(0);
@@ -28,14 +32,16 @@ function Workspace() {
   const pending = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    const update = () => setTrial(trialRoute());
+    const update = () => setRoute(currentRoute());
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
   }, []);
   useEffect(() => {
-    document.title = (trial ? theme.names.trialTitle : theme.names.replayTitle) + ' · ' + theme.names.product;
-  }, [trial, theme]);
+    const titles: Record<string, string> = { '/': '写战术', '/versions': '我的版本', '/trial': theme.names.trialTitle, '/replay': theme.names.replayTitle };
+    document.title = (titles[route] ?? '写战术') + ' · ' + theme.names.product;
+  }, [route, theme]);
   useEffect(() => {
+    if (route !== '/replay') return;
     const controller = new AbortController();
     async function load() {
       setLoading(true);
@@ -71,8 +77,9 @@ function Workspace() {
     }
     void load();
     return () => controller.abort();
-  }, [source]);
+  }, [source, route]);
   useEffect(() => {
+    if (route !== '/replay') return;
     const prevent = (e: globalThis.DragEvent) => {
       if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
     };
@@ -82,7 +89,7 @@ function Workspace() {
       window.removeEventListener('dragover', prevent);
       window.removeEventListener('drop', prevent);
     };
-  }, []);
+  }, [route]);
   function drop(e: DragEvent) {
     e.preventDefault();
     pending.current = 0;
@@ -100,26 +107,23 @@ function Workspace() {
             <b>{theme.names.product}</b>
           </a>
           <nav aria-label="主导航">
-            <a href="#/" aria-current={!trial ? 'page' : undefined}>
-              <Symbol icon="replay" size={17} />
-              回放器
-            </a>
-            <a href="#/trial" aria-current={trial ? 'page' : undefined}>
-              <Symbol icon="trial" size={17} />
-              {theme.names.trialTitle}
-            </a>
+            {([['/', '写战术'], ['/versions', '我的版本'], ['/replay', '回放']] as const).map(([path, label]) => (
+              <a key={path} href={'#' + path} aria-current={route === path ? 'page' : undefined}>{label}</a>
+            ))}
           </nav>
         </div>
       </header>
       <main>
-        {trial ? (
+        {route === '/versions' ? <VersionsPage onEdit={v => {
+          generation.edit({ tactic: v.tactic, previousCode: v.code, parentId: v.id }); location.hash = '/';
+        }} /> : route === '/trial' ? (
           <TrialPage
             onFinish={(result) => {
               setSource({ trial: result });
-              location.hash = '/';
+              location.hash = '/replay';
             }}
           />
-        ) : (
+        ) : route !== '/replay' ? <CreatePage generation={generation} /> : (
           <div
             className="replay-page"
             onDragEnter={(e) => {
