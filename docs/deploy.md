@@ -11,9 +11,19 @@
 | `API_DOMAIN` | A → 服务器公网 IPv4；清除冲突记录和无对应服务的 AAAA | DNS only（灰云），Caddy 自动申请和续期证书 |
 | `WEB_DOMAIN` | CNAME → `<PAGES_PROJECT>.pages.dev`，在第 3 步绑定自定义域名时创建或确认 | Proxied（橙云），由 Pages 提供证书 |
 
-等待 API 的 A 记录生效。服务器需使用 Ubuntu 22.04、24.04 或 Debian 12，并为新增 swap 预留至少 1 GiB 可用磁盘空间。
+等待 API 的 A 记录生效。服务器需使用 Alibaba Cloud Linux 4、Ubuntu 22.04、24.04 或 Debian 12，并为新增 swap 预留至少 1 GiB 可用磁盘空间。
 
 ## 2. 初始化服务器并部署 API
+
+### Alibaba Cloud Linux 4
+
+1. 在阿里云 ECS 控制台为实例的安全组放行入方向 TCP 80、443，并确认管理员来源可以访问实际 SSH 端口。
+2. 登录实例运行 `cat /etc/os-release`，核对 `ID`、`VERSION_ID` 和 `ID_LIKE`。脚本对 `ID=alinux` 且版本号以 4 开头的镜像选择 dnf。若标识不同，将输出交给负责人核实；确认 RHEL 兼容后，可用 `ARENA_ASSUME_RHEL=1 bash /root/arena-deploy/bootstrap.sh` 强制选择 dnf。
+3. 脚本从 Caddy 官方 GitHub Release 下载 amd64 或 arm64 的 2.11.9 压缩包，核对固定 SHA-256 和同版校验清单中的 SHA-512，再安装到 `/usr/local/bin/caddy`。下载失败时退出，恢复连接后可重跑。systemd 以 caddy 用户运行服务，证书数据位于 `/var/lib/caddy`。
+4. firewalld 未运行时保持原状。若正在运行，脚本在默认路由网卡所属区域添加 HTTP、HTTPS 和实际 SSH 端口，再重载永久配置；若发现运行时规则尚未持久化或不能确认重载安全，则分别追加永久和运行时规则。共用服务器仍可用 `ARENA_SKIP_FIREWALL=1` 跳过。
+5. 初始化会打印 SELinux 状态。在 Enforcing 模式下，脚本用 `restorecon` 恢复 Caddy 和 Bun 的默认安全上下文。若镜像缺少该命令，可安装 `policycoreutils` 后执行 `restorecon -v /usr/local/bin/caddy /usr/local/bin/bun`。
+
+### 首次部署
 
 **部署前自查**
 
@@ -21,20 +31,19 @@
 2. 运行 `sudo ss -ltnp | grep -E ':(80|443) '`，查看 TCP 80/443 的监听进程。若有 nginx、Apache 或宝塔管理的服务，脚本会在安装 Caddy 前列出占用者并退出。需要切换到 Caddy 时，先安排现有站点迁移；如决定保留 nginx 等入口，就在现有反代中为 API 域名配置 HTTPS、转发到 `127.0.0.1:8787`、传入可信的客户端地址并关闭 SSE 缓冲，后端运行环境和 systemd 单元需单独配置。
 3. 在云厂商控制台确认安全组已放行 TCP 80、443，并允许从管理端连接实际 SSH 端口。
 
-**防火墙**　服务器上还有其他服务时，建议设置 `ARENA_SKIP_FIREWALL=1`，按现有防火墙策略手动放行 SSH、80/tcp、443/tcp 和其他业务端口。默认情况下，脚本保留所有 UFW 规则，追加 SSH 和 Web 端口；若 `sshd -T` 读取失败，会警告并退回 22，同时保留可识别的当前 SSH 会话端口。仅在首次启用 UFW 时设置默认拒绝入站。保持当前 SSH 会话，另开一个终端确认可以重新登录。
+**防火墙**　服务器上还有其他服务时，建议设置 `ARENA_SKIP_FIREWALL=1`，按现有防火墙策略手动放行 SSH、80/tcp、443/tcp 和其他业务端口。在 Debian/Ubuntu 上，脚本保留所有 UFW 规则，追加 SSH 和 Web 端口；若 `sshd -T` 读取失败，会警告并退回 22，同时保留可识别的当前 SSH 会话端口。仅在首次启用 UFW 时设置默认拒绝入站。保持当前 SSH 会话，另开一个终端确认可以重新登录。
 
 **已有 Caddy 站点**　脚本按首行 `# managed-by: arena bootstrap` 识别自己管理的主配置。有其他站点时，先将主配置备份为 `/etc/caddy/Caddyfile.bak.<时间戳>`，再将新站点写入 `/etc/caddy/arena.caddy`，主配置末尾只需一条 import。脚本校验合并后的配置，通过才重载；校验失败会撤销本次配置文件更改。若当前主配置缺失或由脚本管理，则直接生成带标记的主配置。
 
-首次通过 root 登录。下列命令把脚本、模板和域名配置传到 root 的私有目录。密钥在服务器上填写。
+在本地仓库根目录填写 `deploy/config.sh`，首次上传整个 deploy 目录，其中包含 config.sh、服务单元、脚本及模板。将下方的 `<IP>` 换成实例公网地址。首次上传假设 `/root/arena-deploy` 尚不存在。
 
 ```bash
-ssh "$SSH_TARGET" 'install -d -m 0700 /root/arena-bootstrap'
-scp deploy/{bootstrap.sh,common.sh,config.sh,arena.service,Caddyfile.template,arena.env.template} "$SSH_TARGET:/root/arena-bootstrap/"
-ssh "$SSH_TARGET" 'bash /root/arena-bootstrap/bootstrap.sh'
-ssh -t "$SSH_TARGET" 'editor /etc/arena/arena.env'
+scp -r deploy root@<IP>:/root/arena-deploy
+ssh root@<IP> 'bash /root/arena-deploy/bootstrap.sh'
+ssh -t root@<IP> 'vi /etc/arena/arena.env'
 ```
 
-共用服务器时，将上面的初始化命令替换为 `ssh "$SSH_TARGET" 'ARENA_SKIP_FIREWALL=1 bash /root/arena-bootstrap/bootstrap.sh'`。
+再次上传时使用 `scp -r deploy/. "$SSH_TARGET:/root/arena-deploy/"`，避免额外嵌套一层 deploy。共用服务器时，将初始化命令替换为 `ssh "$SSH_TARGET" 'ARENA_SKIP_FIREWALL=1 bash /root/arena-deploy/bootstrap.sh'`。可在本地运行 `bash deploy/test/os-detect.test.sh` 验证系统识别；在 ECS 上运行 `bash /root/arena-deploy/bootstrap.sh --detect-os` 可仅查看分支。
 
 填入 `LLM_API_KEY`，核对 `WEB_ORIGIN` 中的前端域名和 Pages 来源。模板已加入项目的 `pages.dev` 地址和 `preview` 分支别名；如使用其他预览部署，把实际访问的 HTTPS 源逐个用英文逗号追加。应用按完整源匹配。保持 `PORT=8787`、`DATA_DIR=/var/lib/arena`、`TRUST_PROXY=1`。Caddy 直接接收公网连接，API 仅在对端为本机回环地址时采用转发链最后一个非空地址。8787 只供本机代理使用。
 
@@ -95,7 +104,8 @@ journalctl -u arena -f
 journalctl -u caddy -n 100 --no-pager
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 curl --fail http://127.0.0.1:8787/api/health
-ufw status verbose
+ufw status verbose                 # Debian / Ubuntu
+firewall-cmd --get-active-zones    # RPM，firewalld 运行时
 free -h
 swapon --show
 systemctl show arena -p MemoryCurrent -p MemoryMax -p NRestarts
@@ -104,4 +114,4 @@ journalctl -k -g 'oom|Out of memory'
 
 公网健康检查失败时先检查本机 8787，再查看 Caddy 日志、API 灰云记录和 80/443 入站规则。浏览器提示跨域时，核对地址栏中的完整源与 `WEB_ORIGIN`，调整 env 后运行 `systemctl restart arena`。Caddy 访问日志与 API 日志均进入 journald。
 
-生产 key 只放在服务器的 `/etc/arena/arena.env`（root 所有、0600），由 systemd 读取。应用账号 arena 禁止交互登录，内存上限 600M。定期在维护窗口执行 `apt update && apt upgrade`，按提示重启，再检查服务状态并执行冒烟测试。
+生产 key 只放在服务器的 `/etc/arena/arena.env`（root 所有、0600），由 systemd 读取。应用账号 arena 禁止交互登录，内存上限 600M。定期在维护窗口执行系统更新（Debian/Ubuntu 用 `apt update && apt upgrade`，Alibaba Cloud Linux 用 `dnf upgrade`），按提示重启，再检查服务状态并执行冒烟测试。
