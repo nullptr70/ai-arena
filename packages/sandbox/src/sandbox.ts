@@ -22,7 +22,7 @@ const MAX_WASM_PAGES = 32768;
 const WASM_PAGE_BYTES = 64 * 1024;
 
 export const DEFAULT_LIMITS: Readonly<SandboxLimits> = Object.freeze({
-  tickCpuMs: 50, matchCpuMs: 4000, initCpuMs: 50, memoryBytes: 8 * 1024 * 1024,
+  tickCpuMs: 50, matchCpuMs: 4000, initCpuMs: 1000, memoryBytes: 8 * 1024 * 1024,
   wasmPages: INITIAL_WASM_PAGES, stackBytes: 256 * 1024,
   maxLogLines: 20, maxLogChars: 2000, maxOutputChars: 2000,
 });
