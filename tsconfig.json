@@ -3,5 +3,13 @@
   "compilerOptions": {
     "types": ["bun"]
   },
-  "include": ["packages/*/test", "scripts", "tools/*/src", "tools/*/test", "packages/bots/src"]
+  "include": [
+    "packages/*/test",
+    "scripts",
+    "tools/*/src",
+    "tools/*/test",
+    "packages/bots/src",
+    "packages/sandbox/src",
+    "packages/sandbox/test"
+  ]
 }
